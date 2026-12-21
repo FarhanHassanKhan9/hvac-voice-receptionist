@@ -7,6 +7,7 @@
 #   powershell -ExecutionPolicy Bypass -File evals\run_evals.ps1
 #   powershell -ExecutionPolicy Bypass -File evals\run_evals.ps1 -Only 24,26
 #   powershell -ExecutionPolicy Bypass -File evals\run_evals.ps1 -QuestionSet evals/questions_hard.md
+#   powershell -ExecutionPolicy Bypass -File evals\run_evals.ps1 -Prompt prompts/v2/system_prompt.md
 #
 # Settings live in evals/config.json. "backend" picks how the model is called:
 #   "claude-cli"    - the `claude -p` command, using your Claude subscription
@@ -17,7 +18,8 @@
 param(
     [string]$Config = (Join-Path $PSScriptRoot 'config.json'),
     [string]$Only = '',
-    [string]$QuestionSet = ''
+    [string]$QuestionSet = '',
+    [string]$Prompt = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -32,6 +34,7 @@ function Read-ProjectFile([string]$RelPath) {
 }
 
 $Settings = [IO.File]::ReadAllText($Config, $Utf8) | ConvertFrom-Json
+if ($Prompt) { $Settings.system_prompt = $Prompt }
 
 $Facts          = Read-ProjectFile $Settings.company_facts
 $PromptTemplate = Read-ProjectFile $Settings.system_prompt
@@ -212,7 +215,8 @@ $stamp = Get-Date -Format 'yyyy-MM-dd_HHmm'
 $resultsDir = Join-Path $PSScriptRoot 'results'
 New-Item -ItemType Directory -Force $resultsDir | Out-Null
 $setName = [IO.Path]::GetFileNameWithoutExtension($questionsFile)
-$reportPath = Join-Path $resultsDir "${stamp}_$setName.md"
+$promptName = Split-Path (Split-Path $Settings.system_prompt -Parent) -Leaf
+$reportPath = Join-Path $resultsDir "${stamp}_${promptName}_$setName.md"
 
 $sb = New-Object System.Text.StringBuilder
 [void]$sb.AppendLine("# Eval run $stamp")
