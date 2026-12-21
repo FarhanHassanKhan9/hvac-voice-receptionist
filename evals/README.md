@@ -21,11 +21,18 @@ To run only some questions:
 powershell -ExecutionPolicy Bypass -File evals\run_evals.ps1 -Only 20,24,26
 ```
 
+To run the 20 harder questions in `questions_hard.md` instead:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File evals\run_evals.ps1 -QuestionSet evals/questions_hard.md
+```
+
 ## Files
 
 | File | What it is |
 |---|---|
 | `questions.md` | The 30 questions and expected answers. Add or edit questions here. |
+| `questions_hard.md` | 20 harder questions: mixed requests, pushback, gaps in the facts, tricks. |
 | `config.json` | Settings: which model, which system prompt, how to call the model. |
 | `judge_prompt.md` | Instructions for the grader model. |
 | `run_evals.ps1` | The test script. |

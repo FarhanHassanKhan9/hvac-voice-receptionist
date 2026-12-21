@@ -6,6 +6,7 @@
 # Usage (from the project folder):
 #   powershell -ExecutionPolicy Bypass -File evals\run_evals.ps1
 #   powershell -ExecutionPolicy Bypass -File evals\run_evals.ps1 -Only 24,26
+#   powershell -ExecutionPolicy Bypass -File evals\run_evals.ps1 -QuestionSet evals/questions_hard.md
 #
 # Settings live in evals/config.json. "backend" picks how the model is called:
 #   "claude-cli"    - the `claude -p` command, using your Claude subscription
@@ -15,7 +16,8 @@
 
 param(
     [string]$Config = (Join-Path $PSScriptRoot 'config.json'),
-    [string]$Only = ''
+    [string]$Only = '',
+    [string]$QuestionSet = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -150,15 +152,17 @@ function Invoke-WithRetry([scriptblock]$Action) {
 # Run
 # ---------------------------------------------------------------------------
 
-$questions = Get-Questions (Read-ProjectFile $Settings.questions)
+$questionsFile = $Settings.questions
+if ($QuestionSet) { $questionsFile = $QuestionSet }
+$questions = Get-Questions (Read-ProjectFile $questionsFile)
 if ($Only) {
     $wanted = @($Only -split '[,\s]+' | Where-Object { $_ } | ForEach-Object { [int]$_ })
     $questions = @($questions | Where-Object { $wanted -contains $_.Number })
 }
 if ($questions.Count -eq 0) { throw 'No questions found.' }
 
-Write-Host ("Running {0} questions | backend: {1} | model: {2} | prompt: {3}" -f `
-    $questions.Count, $Settings.backend, $Settings.model, $Settings.system_prompt)
+Write-Host ("Running {0} questions from {1} | backend: {2} | model: {3} | prompt: {4}" -f `
+    $questions.Count, $questionsFile, $Settings.backend, $Settings.model, $Settings.system_prompt)
 Write-Host ''
 
 $results = New-Object System.Collections.Generic.List[object]
@@ -171,7 +175,7 @@ foreach ($q in $questions) {
                       "Expected answer: $($q.Expected)`n`nReceptionist's reply:`n$reply"
         $judgeOut = Invoke-WithRetry { Invoke-Model $JudgeSystem $judgeInput $Settings.judge_model }
         if ($judgeOut -match '(?m)^\W*(PASS|FAIL)\b') { $verdict = $Matches[1] } else { $reason = "Could not read the grade: $judgeOut" }
-        if ($judgeOut -match '(?m)^Reason:\s*(.+)$') { $reason = $Matches[1].Trim() }
+        if ($judgeOut -match '(?m)^\W*Reason\W*\s*(.+)$') { $reason = $Matches[1].Trim() }
     } catch {
         $reason = $_.Exception.Message
     }
@@ -207,7 +211,8 @@ Write-Host "Score: $total   (answer: $answers, handoff: $handoff)"
 $stamp = Get-Date -Format 'yyyy-MM-dd_HHmm'
 $resultsDir = Join-Path $PSScriptRoot 'results'
 New-Item -ItemType Directory -Force $resultsDir | Out-Null
-$reportPath = Join-Path $resultsDir "$stamp.md"
+$setName = [IO.Path]::GetFileNameWithoutExtension($questionsFile)
+$reportPath = Join-Path $resultsDir "${stamp}_$setName.md"
 
 $sb = New-Object System.Text.StringBuilder
 [void]$sb.AppendLine("# Eval run $stamp")
@@ -216,6 +221,7 @@ $sb = New-Object System.Text.StringBuilder
 [void]$sb.AppendLine("- Backend: $($Settings.backend)")
 [void]$sb.AppendLine("- Model: $($Settings.model) (judge: $($Settings.judge_model))")
 [void]$sb.AppendLine("- System prompt: $($Settings.system_prompt)")
+[void]$sb.AppendLine("- Questions: $questionsFile")
 [void]$sb.AppendLine('')
 foreach ($r in $results) {
     [void]$sb.AppendLine("## $($r.Number). $($r.Verdict): `"$($r.Question)`"")
