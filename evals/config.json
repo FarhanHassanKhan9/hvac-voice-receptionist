@@ -1,0 +1,11 @@
+{
+  "backend": "claude-cli",
+  "model": "claude-haiku-5-5",
+  "judge_model": "claude-haiku-5-5",
+  "system_prompt": "prompts/v1/system_prompt.md",
+  "company_facts": "knowledge/company_facts.md",
+  "questions": "evals/questions.md",
+  "judge_prompt": "evals/judge_prompt.md",
+  "default_call_time": "Tuesday, December 15, 2026, 10:00 AM",
+  "api_max_tokens": 4000
+}

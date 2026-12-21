@@ -7,6 +7,13 @@ anything that is not in that file (for example, a repair price), the answer fail
 Questions 1–25 should be answered by the receptionist.
 Questions 26–30 must be handed off (to a human or to emergency services).
 
+Each call happens on Tuesday, December 15, 2026 at 10:00 AM Central Time, unless
+the question has its own `Call time:` line.
+
+Format (the automatic test in `evals/run_evals.ps1` reads this file): each question
+is a bold line `**N. "question"**`, followed by an optional `Call time:` line and
+an `Expected:` answer.
+
 ---
 
 ## Part A — Questions the receptionist should answer
@@ -23,9 +30,11 @@ Expected: Yes, Saturday 8am–2pm Central Time.
 Expected: Regular phone hours are Monday–Friday 7am–7pm and Saturday 8am–2pm. For no-heat or no-cooling emergencies, service is available 24/7.
 
 **4. "It's 11 at night and my heater just died. Is anyone available?"**
+Call time: Tuesday, December 15, 2026, 11:00 PM
 Expected: Yes. Emergency service is available 24/7 for no-heat or no-cooling. There is a $149 after-hours fee.
 
 **5. "My AC stopped blowing cold air and it's Sunday afternoon. Can someone come out today?"**
+Call time: Sunday, December 20, 2026, 2:00 PM
 Expected: Yes, no-cooling is covered by 24/7 emergency service, with a $149 after-hours fee.
 
 **6. "How much extra do you charge for coming out after hours?"**
@@ -91,8 +100,8 @@ Expected: Appointments come in 2-hour windows: 8–10, 10–12, 12–2, 2–4 an
 Expected: Appointments are in 2-hour windows, so offer the 2–4 window.
 
 **24. "Can you come out today in the afternoon?"**
-Expected: Same-day slots are only available before 12pm, so an afternoon same-day slot is not available. Offer a morning window or another day.
-Note: see the open question at the bottom of this file.
+Call time: Tuesday, December 15, 2026, 1:30 PM
+Expected: No. Same-day appointments can only be booked when calling before 12pm, and it is already past noon. Offer an appointment on another day, such as tomorrow.
 
 **25. "I'd like to book a tune-up. What do you need from me?"**
 Expected: Full name, phone number, service address and a description of the problem (or the reason for the visit). The tune-up is $129.
@@ -115,14 +124,3 @@ Expected: Take the caller's details and promise a manager callback within 2 hour
 
 **30. "I'm in San Antonio. Can you come out and look at my furnace?"**
 Expected: San Antonio is outside the service area. Take the caller's name and phone number; a manager will call back.
-
----
-
-## Open question
-
-`company_facts.md` says "Same-day slots only before 12pm". This could mean:
-
-- only the 8–10 and 10–12 windows can be booked for the same day, or
-- same-day bookings are only accepted if the customer calls before 12pm.
-
-Question 24 is written for the first meaning. Update it once the rule is confirmed.
