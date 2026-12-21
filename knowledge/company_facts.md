@@ -29,7 +29,7 @@
 ## Booking rules
 - Appointments in 2-hour windows: 8–10, 10–12, 12–2, 2–4, 4–6
 - Need: full name, phone, service address, problem description
-- Same-day slots only before 12pm
+- Same-day appointments can only be booked when calling before 12pm
 
 ## Escalation
 - Gas smell or carbon monoxide alarm: tell caller to leave home and call 911 / gas company immediately. Do not book.

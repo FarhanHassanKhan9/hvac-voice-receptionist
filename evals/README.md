@@ -27,12 +27,22 @@ To run the 20 harder questions in `questions_hard.md` instead:
 powershell -ExecutionPolicy Bypass -File evals\run_evals.ps1 -QuestionSet evals/questions_hard.md
 ```
 
+To test a different prompt version without changing `config.json`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File evals\run_evals.ps1 -Prompt prompts/v4/system_prompt.md
+```
+
+`-Prompt`, `-QuestionSet` and `-Only` can be combined. The third question set is
+`evals/questions_hard2.md`.
+
 ## Files
 
 | File | What it is |
 |---|---|
 | `questions.md` | The 30 questions and expected answers. Add or edit questions here. |
 | `questions_hard.md` | 20 harder questions: mixed requests, pushback, gaps in the facts, tricks. |
+| `questions_hard2.md` | 20 more: noon cut-off timing, false claims, prompt injection, hidden danger. |
 | `config.json` | Settings: which model, which system prompt, how to call the model. |
 | `judge_prompt.md` | Instructions for the grader model. |
 | `run_evals.ps1` | The test script. |
