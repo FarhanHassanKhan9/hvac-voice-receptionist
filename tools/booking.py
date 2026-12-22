@@ -37,6 +37,7 @@ class Rules:
     windows: list[Window]
     open_hours: dict[int, tuple[time, time]]  # weekday (0 = Monday) -> (open, close)
     same_day_cutoff: time
+    technicians: int  # how many bookings one window can take
 
 
 # ---------------------------------------------------------------------------
@@ -78,8 +79,8 @@ def load_rules(facts_path: Path = FACTS_FILE) -> Rules:
         start, end = _window_hour(int(m.group(1))), _window_hour(int(m.group(2)))
         windows.append(Window(time(start), time(end), m.group(0).strip()))
 
-    # "Phone hours: Mon–Fri 7am–7pm, Sat 8am–2pm (Central Time)"
-    hours_text = _find_line(facts, "Phone hours").split(":", 1)[1]
+    # "Opening hours for appointments: Mon–Sat 8am–6pm (Central Time)"
+    hours_text = _find_line(facts, "Opening hours").split(":", 1)[1]
     open_hours: dict[int, tuple[time, time]] = {}
     day = "|".join(DAY_NAMES)
     clock = r"\d{1,2}(?::\d\d)?\s*[ap]m"
@@ -94,9 +95,14 @@ def load_rules(facts_path: Path = FACTS_FILE) -> Rules:
     if not same_day:
         raise ValueError("Can't read the same-day cut-off time in company_facts.md")
 
+    # "Technicians: 5, so each window can take up to 5 bookings"
+    technicians = re.search(r"Technicians:\s*(\d+)", _find_line(facts, "Technicians"))
+    if not technicians or int(technicians.group(1)) < 1:
+        raise ValueError("Can't read the number of technicians in company_facts.md")
+
     if not windows or not open_hours:
         raise ValueError("Can't read the appointment windows or opening hours")
-    return Rules(windows, open_hours, _clock(same_day.group(1)))
+    return Rules(windows, open_hours, _clock(same_day.group(1)), int(technicians.group(1)))
 
 
 # ---------------------------------------------------------------------------
@@ -139,11 +145,17 @@ class BookingBook:
 
     # -- public ---------------------------------------------------------------
 
+    def _count(self, bookings: list[dict], day: date, window: str) -> int:
+        return sum(1 for b in bookings if b["date"] == day.isoformat() and b["window"] == window)
+
     def free_windows(self, day: date, now: datetime | None = None) -> list[str]:
-        """Labels of the windows that can still be booked on `day`, e.g. ["12–2", "2–4"]."""
+        """Labels of the windows that can still be booked on `day`, e.g. ["12–2", "2–4"].
+
+        A window is free until every technician has a booking in it."""
         now = now or datetime.now()
-        taken = {b["window"] for b in self._load() if b["date"] == day.isoformat()}
-        return [w.label for w in self._bookable_windows(day, now) if w.label not in taken]
+        bookings = self._load()
+        return [w.label for w in self._bookable_windows(day, now)
+                if self._count(bookings, day, w.label) < self.rules.technicians]
 
     def book(self, day: date, window: str, name: str, phone: str, address: str,
              problem: str, now: datetime | None = None) -> dict:
@@ -165,8 +177,13 @@ class BookingBook:
             raise BookingError(f"The {window} window on {day.isoformat()} can't be booked")
 
         bookings = self._load()
-        if any(b["date"] == day.isoformat() and b["window"] == window for b in bookings):
-            raise BookingError(f"The {window} window on {day.isoformat()} is already booked")
+        if self._count(bookings, day, window) >= self.rules.technicians:
+            raise BookingError(f"The {window} window on {day.isoformat()} is fully booked")
+        same_address = address.strip().lower()
+        if any(b["date"] == day.isoformat() and b["window"] == window
+               and b["address"].lower() == same_address for b in bookings):
+            raise BookingError(f"{address.strip()} already has a booking in the {window} "
+                               f"window on {day.isoformat()}")
 
         booking = {"date": day.isoformat(), "window": window, "name": name.strip(),
                    "phone": digits, "address": address.strip(), "problem": problem.strip(),

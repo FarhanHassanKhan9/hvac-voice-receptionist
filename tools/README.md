@@ -5,26 +5,30 @@
 | File | What it does |
 |---|---|
 | `booking.py` | The booking tool. It reads the booking rules from `knowledge/company_facts.md`, lists the free 2-hour windows for a day, and books a window for a caller. |
-| `test_booking.py` | 18 automatic checks for `booking.py`, run with pytest. |
+| `test_booking.py` | 21 automatic checks for `booking.py`, run with pytest. |
 | `bookings.json` | Created on the first booking. Holds every booking. Not saved to git. |
 
 ### How it works
 
 - **Windows:** the five 2-hour windows (8–10, 10–12, 12–2, 2–4, 4–6) come from
   the "Appointments in 2-hour windows" line of `company_facts.md`.
-- **Business hours:** the phone hours line is used as opening hours. Monday to
-  Friday 7am–7pm allows all five windows. Saturday 8am–2pm allows only 8–10,
-  10–12 and 12–2. Sunday has no hours, so nothing can be booked.
+- **Opening hours:** read from the "Opening hours for appointments" line
+  (Mon–Sat 8am–6pm), so all five windows are offered Monday to Saturday.
+  Sunday has no hours, so nothing can be booked. Only windows that fit inside
+  the opening hours are offered.
 - **Same-day rule:** a booking for today is only allowed when calling before
   12pm (read from the "Same-day" line), and only for windows that haven't
   started yet.
-- **Double bookings:** each window on each day can be booked once, as if there
-  is one technician. A second booking for the same window is refused.
+- **Technicians:** read from the "Technicians" line (5). Each window can take
+  that many bookings. Once it's full, it stops being offered and a new booking
+  is refused as "fully booked".
+- **Double bookings:** the same address can't be booked twice in the same
+  window on the same day.
 - **Caller details:** name, phone, address and problem are all required. The
   phone number must have 10 digits.
 
 If a booking can't be made, the tool raises a `BookingError` with a plain reason,
-such as "The 10–12 window on 2026-12-16 is already booked".
+such as "The 10–12 window on 2026-12-16 is fully booked".
 
 ### Using it from Python
 
@@ -54,4 +58,4 @@ uv run --with pytest pytest tools
 
 - Emergencies (no heat or no cooling, 24/7) are not booked through this tool.
 - Cancelling or changing a booking.
-- More than one technician per window.
+- Assigning a specific technician to a booking.
