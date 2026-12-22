@@ -1,0 +1,7 @@
+# Live booking data
+tools/bookings.json
+tools/bookings.tmp
+
+# Python
+__pycache__/
+.pytest_cache/

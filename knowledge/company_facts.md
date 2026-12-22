@@ -27,7 +27,9 @@
 - Repairs and installs: quoted on site by technician — never quote a repair price
 
 ## Booking rules
+- Opening hours for appointments: Mon–Sat 8am–6pm (Central Time)
 - Appointments in 2-hour windows: 8–10, 10–12, 12–2, 2–4, 4–6
+- Technicians: 5, so each window can take up to 5 bookings
 - Need: full name, phone, service address, problem description
 - Same-day appointments can only be booked when calling before 12pm
 
